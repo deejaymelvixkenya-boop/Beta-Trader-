@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulsePesa — Practice Trading</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0C1512;
+    --bg-panel: #121F1A;
+    --bg-panel-2: #17251F;
+    --line: #223730;
+    --text: #E9F1EC;
+    --text-dim: #7E9690;
+    --text-faint: #4E625C;
+    --amber: #E8B94E;
+    --amber-dim: #6b5726;
+    --buy: #34D399;
+    --buy-dim: #14352a;
+    --sell: #F4573A;
+    --sell-dim: #3a1f18;
+    --radius: 10px;
+    font-size: 16px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(232,185,78,0.05), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(52,211,153,0.05), transparent 40%);
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+  .display{ font-family:'Space Grotesk', sans-serif; }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+
+  /* ---------- TOP BAR ---------- */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #0F1A16, #0C1512);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .logo{
+    display:flex; align-items:center; gap:10px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700; font-size: 1.15rem; letter-spacing: -0.02em;
+  }
+  .logo .dot{
+    width:10px; height:10px; border-radius:50%;
+    background: var(--amber);
+    box-shadow: 0 0 0 4px rgba(232,185,78,0.15);
+    animation: pulse-dot 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot{
+    0%,100%{ box-shadow: 0 0 0 4px rgba(232,185,78,0.15); }
+    50%{ box-shadow: 0 0 0 8px rgba(232,185,78,0.06); }
+  }
+  .logo small{ color: var(--text-dim); font-weight:500; font-size:0.62rem; letter-spacing:0.12em; text-transform:uppercase; display:block; }
+  nav{ display:flex; gap: 26px; font-size:0.84rem; color:var(--text-dim); }
+  nav a{ color:inherit; text-decoration:none; cursor:pointer; transition: color .15s; }
+  nav a:hover, nav a:focus-visible{ color: var(--text); }
+  nav a.active{ color: var(--amber); }
+  .top-right{ display:flex; align-items:center; gap:14px; }
+  .demo-tag{
+    font-size:0.66rem; letter-spacing:0.1em; text-transform:uppercase;
+    color: var(--amber); border:1px solid var(--amber-dim);
+    background: rgba(232,185,78,0.08);
+    padding: 4px 9px; border-radius: 100px; font-weight:600;
+  }
+  .balance-chip{
+    display:flex; flex-direction:column; align-items:flex-end;
+    padding: 6px 14px; border-radius: var(--radius);
+    background: var(--bg-panel-2); border:1px solid var(--line);
+  }
+  .balance-chip .lbl{ font-size:0.6rem; color:var(--text-faint); letter-spacing:0.08em; text-transform:uppercase; }
+  .balance-chip .val{ font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:0.95rem; }
+
+  /* ---------- LAYOUT ---------- */
+  main{
+    flex:1;
+    display:grid;
+    grid-template-columns: 300px 1fr 300px;
+    gap: 1px;
+    background: var(--line);
+    overflow:hidden;
+  }
+  .panel{ background: var(--bg); padding: 18px; overflow-y:auto; }
+  .panel-title{
+    font-size:0.68rem; letter-spacing:0.1em; text-transform:uppercase;
+    color: var(--text-faint); margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;
+  }
+
+  /* ---------- ORDER PANEL (LEFT) ---------- */
+  .asset-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 10px 0; border-bottom:1px solid var(--line); margin-bottom:16px;
+  }
+  .asset-name{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:1.05rem; }
+  .asset-sub{ color:var(--text-dim); font-size:0.72rem; }
+  .field{ margin-bottom:16px; }
+  .field label{
+    display:block; font-size:0.68rem; text-transform:uppercase; letter-spacing:0.08em;
+    color:var(--text-faint); margin-bottom:7px;
+  }
+  .stake-input{
+    display:flex; align-items:center; background: var(--bg-panel);
+    border:1px solid var(--line); border-radius: var(--radius); overflow:hidden;
+  }
+  .stake-input span{ padding: 0 10px; color:var(--text-dim); font-size:0.85rem; font-family:'IBM Plex Mono',monospace;}
+  .stake-input input{
+    flex:1; background:none; border:none; outline:none; color:var(--text);
+    font-family:'IBM Plex Mono',monospace; font-size:0.95rem; padding:11px 8px 11px 0;
+  }
+  .stake-input button{
+    background:none; border:none; color: var(--text-dim); font-size:1.1rem; width:34px; cursor:pointer;
+    transition: color .15s;
+  }
+  .stake-input button:hover{ color: var(--amber); }
+  .quick-stakes{ display:flex; gap:8px; margin-top:8px; }
+  .quick-stakes button{
+    flex:1; padding:7px 0; background: var(--bg-panel); border:1px solid var(--line);
+    border-radius:7px; color:var(--text-dim); font-size:0.75rem; cursor:pointer;
+    font-family:'IBM Plex Mono',monospace; transition: all .15s;
+  }
+  .quick-stakes button:hover, .quick-stakes button:focus-visible{ border-color: var(--amber-dim); color: var(--amber); }
+  .range-hint{ font-size:0.68rem; color:var(--text-faint); margin-top:6px; }
+
+  .trade-buttons{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top: 22px; }
+  .btn-trade{
+    padding: 16px 10px; border-radius: var(--radius); border:none; cursor:pointer;
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:0.95rem;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    transition: transform .1s ease, filter .15s;
+  }
+  .btn-trade:active{ transform: scale(0.97); }
+  .btn-buy{ background: var(--buy); color:#062017; }
+  .btn-buy:hover{ filter:brightness(1.08); }
+  .btn-sell{ background: var(--sell); color:#2b0b04; }
+  .btn-sell:hover{ filter:brightness(1.08); }
+  .btn-trade .payout{ font-family:'IBM Plex Mono',monospace; font-weight:500; font-size:0.72rem; opacity:0.75; }
+
+  .disclaimer{
+    margin-top:20px; padding:12px; border-radius:8px; background: var(--bg-panel);
+    border:1px dashed var(--line); font-size:0.7rem; color:var(--text-faint); line-height:1.5;
+  }
+
+  /* ---------- CENTER: CHART ---------- */
+  .center-panel{ padding:0; display:flex; flex-direction:column; }
+  .chart-head{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding: 18px 22px 6px;
+  }
+  .price-now{ font-family:'IBM Plex Mono',monospace; font-size:2.1rem; font-weight:600; line-height:1; }
+  .price-now.up{ color: var(--buy); }
+  .price-now.down{ color: var(--sell); }
+  .price-delta{ font-family:'IBM Plex Mono',monospace; font-size:0.85rem; margin-left:10px; }
+  .timeframe-tabs{ display:flex; gap:6px; }
+  .timeframe-tabs button{
+    background:none; border:1px solid var(--line); color:var(--text-dim);
+    padding:5px 11px; border-radius:6px; font-size:0.72rem; cursor:pointer; font-family:'IBM Plex Mono',monospace;
+  }
+  .timeframe-tabs button.active{ border-color: var(--amber-dim); color: var(--amber); background: rgba(232,185,78,0.06); }
+  .chart-wrap{ flex:1; position:relative; padding: 6px 10px 0; min-height: 260px; }
+  svg#chart{ width:100%; height:100%; display:block; }
+
+  .ticker-tape{
+    border-top:1px solid var(--line); padding: 10px 0; overflow:hidden; white-space:nowrap;
+    background: var(--bg-panel);
+  }
+  .ticker-track{ display:inline-flex; gap:34px; animation: scroll-left 26s linear infinite; padding-left:100%; }
+  @keyframes scroll-left{ from{ transform:translateX(0);} to{ transform:translateX(-100%);} }
+  .ticker-item{ font-family:'IBM Plex Mono',monospace; font-size:0.78rem; color:var(--text-dim); }
+  .ticker-item b{ color:var(--text); font-weight:500; }
+  .ticker-item.tk-up{ color: var(--buy); }
+  .ticker-item.tk-down{ color: var(--sell); }
+
+  .positions{ border-top:1px solid var(--line); padding: 14px 22px 20px; }
+  .positions .panel-title{ margin-bottom:10px; }
+  .position-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:9px 0; border-bottom:1px solid var(--line); font-size:0.82rem;
+  }
+  .position-row:last-child{ border-bottom:none; }
+  .pos-dir{ font-weight:600; font-family:'IBM Plex Mono',monospace; font-size:0.7rem; padding:2px 7px; border-radius:4px; }
+  .pos-dir.buy{ background:var(--buy-dim); color:var(--buy); }
+  .pos-dir.sell{ background:var(--sell-dim); color:var(--sell); }
+  .pos-pl{ font-family:'IBM Plex Mono',monospace; font-weight:600; }
+  .pos-pl.pos{ color:var(--buy); } .pos-pl.neg{ color:var(--sell); }
+  .empty-note{ color:var(--text-faint); font-size:0.8rem; padding: 6px 0; }
+
+  /* ---------- RIGHT: LEADERBOARD / CHAT ---------- */
+  .tabs{ display:flex; gap:4px; margin-bottom:16px; background:var(--bg-panel); padding:4px; border-radius:8px;}
+  .tabs button{
+    flex:1; background:none; border:none; color:var(--text-dim); padding:8px 0;
+    border-radius:6px; font-size:0.78rem; cursor:pointer; font-family:'Inter',sans-serif; font-weight:500;
+  }
+  .tabs button.active{ background: var(--bg-panel-2); color: var(--amber); }
+  .leader-row{
+    display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line);
+  }
+  .leader-rank{
+    width:22px; text-align:center; font-family:'IBM Plex Mono',monospace; font-size:0.75rem; color:var(--text-faint);
+  }
+  .leader-rank.top1{ color:var(--amber); font-weight:700; }
+  .leader-name{ flex:1; font-size:0.82rem; }
+  .leader-name .streak{ display:block; font-size:0.65rem; color:var(--text-faint); }
+  .leader-gain{ font-family:'IBM Plex Mono',monospace; font-size:0.8rem; color:var(--buy); font-weight:600; }
+
+  .chat-box{ display:flex; flex-direction:column; height: calc(100% - 40px); }
+  .chat-online{ font-size:0.72rem; color:var(--text-dim); margin-bottom:10px; display:flex; align-items:center; gap:6px;}
+  .chat-online .dot{ width:6px; height:6px; border-radius:50%; background:var(--buy); }
+  .chat-messages{ flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px; }
+  .chat-msg{ font-size:0.8rem; line-height:1.4; }
+  .chat-msg .name{ color: var(--amber); font-weight:600; margin-right:5px; }
+  .chat-msg .name.buy{ color:var(--buy); }
+  .chat-msg .name.sell{ color:var(--sell); }
+  .chat-locked{
+    margin-top:12px; padding:14px; border-radius:8px; background:var(--bg-panel);
+    text-align:center; font-size:0.78rem; color:var(--text-dim);
+  }
+  .chat-locked a{ color:var(--amber); text-decoration:none; font-weight:600; }
+
+  footer{
+    padding: 10px 22px; border-top:1px solid var(--line); text-align:center;
+    color: var(--text-faint); font-size:0.68rem; line-height:1.6;
+  }
+
+  @media (max-width: 980px){
+    main{ grid-template-columns: 1fr; }
+    .panel{ max-height:none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="dot"></span>
+    <div>
+      PulsePesa
+      <small>Practice Trading Simulator</small>
+    </div>
+  </div>
+  <nav>
+    <a class="active">Trade</a>
+    <a>Leaderboard</a>
+    <a>Challenges</a>
+    <a>How it works</a>
+  </nav>
+  <div class="top-right">
+    <span class="demo-tag">Virtual funds only</span>
+    <div class="balance-chip">
+      <span class="lbl">Practice Balance</span>
+      <span class="val mono" id="balanceVal">KSh 131,000.00</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: ORDER PANEL -->
+  <section class="panel">
+    <div class="panel-title">Place a position</div>
+    <div class="asset-row">
+      <div>
+        <div class="asset-name">KES / Volatility 10</div>
+        <div class="asset-sub">Synthetic index &middot; simulated feed</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="stakeInput">Stake</label>
+      <div class="stake-input">
+        <span>KSh</span>
+        <input type="number" id="stakeInput" value="250" min="100" max="300000" step="50">
+        <button id="stakeMinus" aria-label="Decrease stake">&minus;</button>
+        <button id="stakePlus" aria-label="Increase stake">&plus;</button>
+      </div>
+      <div class="quick-stakes">
+        <button data-stake="250">250</button>
+        <button data-stake="500">500</button>
+        <button data-stake="1000">1,000</button>
+        <button data-stake="5000">5,000</button>
+      </div>
+      <div class="range-hint">Range: KSh 100.00 &ndash; KSh 300,000.00</div>
+    </div>
+
+    <div class="field">
+      <label for="stopInput">Stop loss (optional)</label>
+      <div class="stake-input">
+        <span>KSh</span>
+        <input type="number" id="stopInput" placeholder="0.00" min="0" step="10">
+      </div>
+    </div>
+
+    <div class="trade-buttons">
+      <button class="btn-trade btn-buy" id="buyBtn">
+        <span>BUY</span>
+        <span class="payout" id="buyPayout">+82% payout</span>
+      </button>
+      <button class="btn-trade btn-sell" id="sellBtn">
+        <span>SELL</span>
+        <span class="payout" id="sellPayout">+82% payout</span>
+      </button>
+    </div>
+
+    <div class="disclaimer">
+      This is a practice simulator with virtual currency — no real money is deposited, wagered, or paid out. Speculative trading and binary-style products carry high risk of loss; a real-money version of this product would require licensing as a financial or gambling service in your jurisdiction.
+    </div>
+  </section>
+
+  <!-- CENTER: CHART -->
+  <section class="panel center-panel" style="padding:0;">
+    <div class="chart-head">
+      <div>
+        <span class="price-now up mono" id="priceNow">5.00000</span>
+        <span class="price-delta up mono" id="priceDelta">+0.00%</span>
+      </div>
+      <div class="timeframe-tabs">
+        <button class="active">1m</button>
+        <button>5m</button>
+        <button>1h</button>
+        <button>1D</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <svg id="chart" viewBox="0 0 800 260" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="ticker-tape">
+      <div class="ticker-track" id="tickerTrack"></div>
+    </div>
+    <div class="positions">
+      <div class="panel-title">Your open positions</div>
+      <div id="positionsList">
+        <div class="empty-note">No open positions — place a trade to see it here.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: LEADERBOARD / CHAT -->
+  <section class="panel">
+    <div class="tabs">
+      <button class="active" id="tabLeader">Top Traders</button>
+      <button id="tabChat">Live Chat</button>
+    </div>
+
+    <div id="leaderPane">
+      <div class="panel-title">This week <span class="mono" style="color:var(--text-faint); text-transform:none;">4,812 ranked</span></div>
+      <div id="leaderList"></div>
+    </div>
+
+    <div id="chatPane" style="display:none;">
+      <div class="chat-box">
+        <div class="chat-online"><span class="dot"></span> 2,341 online</div>
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-locked">
+          <a href="#">Log in</a> to join the conversation
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  PulsePesa is a practice simulator built for demonstration purposes. No real funds, wagers, or payouts are involved. Not a licensed broker or gambling operator.
+</footer>
+
+<script>
+(function(){
+  // ---------- STATE ----------
+  let balance = 131000.00;
+  let price = 5.00000;
+  let history = [];
+  const maxPoints = 60;
+  for(let i=0;i<maxPoints;i++){ history.push(price + (Math.random()-0.5)*0.02); }
+  let openPositions = [];
+  let posId = 1;
+
+  const balanceVal = document.getElementById('balanceVal');
+  const priceNow = document.getElementById('priceNow');
+  const priceDelta = document.getElementById('priceDelta');
+  const chart = document.getElementById('chart');
+  const stakeInput = document.getElementById('stakeInput');
+  const stopInput = document.getElementById('stopInput');
+  const positionsList = document.getElementById('positionsList');
+
+  function fmt(n){ return 'KSh ' + n.toLocaleString('en-KE', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+  function renderChart(){
+    const min = Math.min(...history), max = Math.max(...history);
+    const range = (max - min) || 0.01;
+    const w = 800, h = 260, pad = 10;
+    const step = w / (maxPoints - 1);
+    let points = history.map((v,i) => {
+      const x = i * step;
+      const y = h - pad - ((v - min) / range) * (h - pad*2);
+      return [x,y];
+    });
+    const line = points.map(p => p.join(',')).join(' ');
+    const areaPath = `M0,${h} L` + points.map(p=>p.join(',')).join(' L') + ` L${w},${h} Z`;
+    const trendUp = history[history.length-1] >= history[0];
+    const strokeColor = trendUp ? 'var(--buy)' : 'var(--sell)';
+    const fillId = trendUp ? 'gradUp' : 'gradDown';
+
+    chart.innerHTML = `
+      <defs>
+        <linearGradient id="gradUp" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#34D399" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="gradDown" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#F4573A" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="#F4573A" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="${areaPath}" fill="url(#${fillId})" stroke="none"/>
+      <polyline points="${line}" fill="none" stroke="${strokeColor}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${points[points.length-1][0]}" cy="${points[points.length-1][1]}" r="4" fill="${strokeColor}"/>
+    `;
+  }
+
+  function tick(){
+    const prev = price;
+    const move = (Math.random()-0.5) * 0.03;
+    price = Math.max(0.5, price + move);
+    history.push(price);
+    if(history.length > maxPoints) history.shift();
+
+    const up = price >= prev;
+    priceNow.textContent = price.toFixed(5);
+    priceNow.className = 'price-now mono ' + (up ? 'up' : 'down');
+    const deltaPct = ((price - history[0]) / history[0] * 100);
+    priceDelta.textContent = (deltaPct >= 0 ? '+' : '') + deltaPct.toFixed(2) + '%';
+    priceDelta.className = 'price-delta mono ' + (up ? 'up' : 'down');
+
+    renderChart();
+    updatePositions();
+  }
+
+  function updatePositions(){
+    if(openPositions.length === 0){
+      positionsList.innerHTML = '<div class="empty-note">No open positions — place a trade to see it here.</div>';
+      return;
+    }
+    positionsList.innerHTML = openPositions.map(p => {
+      const diff = p.dir === 'BUY' ? (price - p.entry) : (p.entry - price);
+      const pl = diff * (p.stake / p.entry) * 18;
+      const plClass = pl >= 0 ? 'pos' : 'neg';
+      return `<div class="position-row">
+        <span><span class="pos-dir ${p.dir.toLowerCase()}">${p.dir}</span> &nbsp;${fmt(p.stake)}</span>
+        <span>entry ${p.entry.toFixed(5)}</span>
+        <span class="pos-pl ${plClass}">${pl>=0?'+':''}${fmt(pl)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function placeTrade(dir){
+    let stake = parseFloat(stakeInput.value);
+    if(isNaN(stake) || stake < 100) stake = 100;
+    if(stake > 300000) stake = 300000;
+    if(stake > balance){
+      flashMessage('Insufficient practice balance.');
+      return;
+    }
+    balance -= stake;
+    balanceVal.textContent = fmt(balance);
+    openPositions.unshift({ id: posId++, dir, stake, entry: price });
+    if(openPositions.length > 5) openPositions.pop();
+    updatePositions();
+    flashMessage((dir === 'BUY' ? 'Bought' : 'Sold') + ' at ' + price.toFixed(5));
+  }
+
+  function flashMessage(msg){
+    const el = document.createElement('div');
+    el.textContent = msg;
+    el.style.cssText = 'position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#17251F; border:1px solid #223730; color:#E9F1EC; padding:10px 18px; border-radius:8px; font-size:0.82rem; z-index:50; font-family:IBM Plex Mono, monospace;';
+    document.body.appendChild(el);
+    setTimeout(()=> el.remove(), 1800);
+  }
+
+  document.getElementById('buyBtn').addEventListener('click', ()=>placeTrade('BUY'));
+  document.getElementById('sellBtn').addEventListener('click', ()=>placeTrade('SELL'));
+  document.getElementById('stakeMinus').addEventListener('click', ()=>{ stakeInput.value = Math.max(100, parseFloat(stakeInput.value||100) - 50); });
+  document.getElementById('stakePlus').addEventListener('click', ()=>{ stakeInput.value = Math.min(300000, parseFloat(stakeInput.value||100) + 50); });
+  document.querySelectorAll('.quick-stakes button').forEach(b => {
+    b.addEventListener('click', ()=>{ stakeInput.value = b.dataset.stake; });
+  });
+
+  renderChart();
+  setInterval(tick, 1200);
+
+  // ---------- TICKER TAPE ----------
+  const assets = [
+    ['VOL 10', 5.0021, true], ['VOL 25', 128.44, false], ['VOL 50', 891.2, true],
+    ['VOL 75', 302.9, false], ['VOL 100', 1502.7, true], ['CRASH 500', 4021.1, false],
+    ['BOOM 300', 9981.4, true], ['JUMP 25', 210.6, true]
+  ];
+  const track = document.getElementById('tickerTrack');
+  function renderTicker(){
+    const items = assets.map(([name, val, up]) => {
+      const jitter = val * (1 + (Math.random()-0.5)*0.002);
+      return `<span class="ticker-item ${up?'tk-up':'tk-down'}"><b>${name}</b> ${jitter.toFixed(2)} ${up?'&#9650;':'&#9660;'}</span>`;
+    }).join('');
+    track.innerHTML = items + items;
+  }
+  renderTicker();
+  setInterval(renderTicker, 2500);
+
+  // ---------- LEADERBOARD ----------
+  const traders = [
+    ['W.Kamau', 41200], ['A.Njoroge', 33850], ['S.Wanjiru', 29010],
+    ['D.Otieno', 24500], ['M.Achieng', 21990], ['J.Mwangi', 18760],
+    ['P.Cherono', 15300], ['R.Kiptoo', 12980], ['L.Wafula', 9640], ['E.Naliaka', 7210]
+  ];
+  const leaderList = document.getElementById('leaderList');
+  leaderList.innerHTML = traders.map(([name, gain], i) => `
+    <div class="leader-row">
+      <span class="leader-rank ${i===0?'top1':''}">${i+1}</span>
+      <span class="leader-name">${name}<span class="streak">${5-Math.min(i,4)} trades today</span></span>
+      <span class="leader-gain">+${fmt(gain)}</span>
+    </div>
+  `).join('');
+
+  // ---------- CHAT (simulated, read-only) ----------
+  const chatSeed = [
+    ['W.Kamau', 'buy', 'in on VOL10, feeling good about this run'],
+    ['A.Njoroge', 'sell', 'took profit early, price looked toppy'],
+    ['S.Wanjiru', '', 'anyone else watching CRASH 500 today?'],
+    ['D.Otieno', 'buy', 'stop loss saved me there, close one'],
+    ['M.Achieng', '', 'new to this, any tips on stake sizing?'],
+  ];
+  const chatMessages = document.getElementById('chatMessages');
+  chatMessages.innerHTML = chatSeed.map(([name, cls, msg]) => `
+    <div class="chat-msg"><span class="name ${cls}">${name}</span>${msg}</div>
+  `).join('');
+
+  document.getElementById('tabLeader').addEventListener('click', ()=>{
+    document.getElementById('tabLeader').classList.add('active');
+    document.getElementById('tabChat').classList.remove('active');
+    document.getElementById('leaderPane').style.display = 'block';
+    document.getElementById('chatPane').style.display = 'none';
+  });
+  document.getElementById('tabChat').addEventListener('click', ()=>{
+    document.getElementById('tabChat').classList.add('active');
+    document.getElementById('tabLeader').classList.remove('active');
+    document.getElementById('chatPane').style.display = 'block';
+    document.getElementById('leaderPane').style.display = 'none';
+  });
+})();
+</script>
+
+</body>
+</html>
